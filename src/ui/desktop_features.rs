@@ -158,16 +158,31 @@ pub fn profile_url(username: &str) -> Option<String> {
     .then(|| format!("https://www.instagram.com/{username}/"))
 }
 
-pub fn read_followers_file(path: &std::path::Path, following: bool) -> anyhow::Result<Vec<String>> {
-    read_followers(std::fs::File::open(path)?, following)
+pub fn read_followers_file(
+    path: &std::path::Path,
+    following: bool,
+    lang: crate::core::config::Language,
+) -> anyhow::Result<Vec<String>> {
+    read_followers(std::fs::File::open(path)?, following, lang)
 }
 
-fn read_followers(reader: impl std::io::Read, following: bool) -> anyhow::Result<Vec<String>> {
+fn read_followers(
+    reader: impl std::io::Read,
+    following: bool,
+    lang: crate::core::config::Language,
+) -> anyhow::Result<Vec<String>> {
     use std::io::Read;
     const LIMIT: usize = 16 * 1024 * 1024;
     let mut bytes = Vec::new();
     reader.take(LIMIT as u64 + 1).read_to_end(&mut bytes)?;
-    anyhow::ensure!(bytes.len() <= LIMIT, "O arquivo JSON excede 16 MiB.");
+    anyhow::ensure!(
+        bytes.len() <= LIMIT,
+        crate::core::i18n::tr(
+            lang,
+            "O arquivo JSON excede 16 MiB.",
+            "The JSON file exceeds 16 MiB."
+        )
+    );
     let value: Value = serde_json::from_slice(&bytes)?;
     let rows = if following {
         value.get("relationships_following")
@@ -178,7 +193,13 @@ fn read_followers(reader: impl std::io::Read, following: bool) -> anyhow::Result
             .or_else(|| value.get("relationships_followers"))
     }
     .and_then(Value::as_array)
-    .ok_or_else(|| anyhow::anyhow!("Formato de exportação de seguidores inválido."))?;
+    .ok_or_else(|| {
+        anyhow::anyhow!(crate::core::i18n::tr(
+            lang,
+            "Formato de exportação de seguidores inválido.",
+            "Invalid follower export format."
+        ))
+    })?;
     rows.iter()
         .map(|row| {
             let data = row
@@ -191,11 +212,19 @@ fn read_followers(reader: impl std::io::Read, following: bool) -> anyhow::Result
                 .filter(|value| !value.is_empty())
                 .or_else(|| row.get("title").and_then(Value::as_str))
                 .ok_or_else(|| {
-                    anyhow::anyhow!("Uma entrada do arquivo não tem nome de usuário.")
+                    anyhow::anyhow!(crate::core::i18n::tr(
+                        lang,
+                        "Uma entrada do arquivo não tem nome de usuário.",
+                        "A file entry has no username."
+                    ))
                 })?;
             anyhow::ensure!(
                 profile_url(username).is_some(),
-                "Nome de usuário inválido no arquivo."
+                crate::core::i18n::tr(
+                    lang,
+                    "Nome de usuário inválido no arquivo.",
+                    "Invalid username in file."
+                )
             );
             Ok(username.to_owned())
         })
@@ -275,8 +304,12 @@ mod tests {
             r#"{"relationships_following":[{"title":"example.user","string_list_data":[]}]}"#,
         )
         .unwrap();
-        assert_eq!(read_followers_file(&file, true).unwrap(), ["example.user"]);
-        assert!(read_followers_file(&file, false).is_err());
+        let lang = crate::core::config::Language::default();
+        assert_eq!(
+            read_followers_file(&file, true, lang).unwrap(),
+            ["example.user"]
+        );
+        assert!(read_followers_file(&file, false, lang).is_err());
         assert!(profile_url("../direct/inbox").is_none());
         assert!(is_story_route(
             "https://www.instagram.com/stories/visible/42/"

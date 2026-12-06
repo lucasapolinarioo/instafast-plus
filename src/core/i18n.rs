@@ -130,7 +130,10 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
         // ── 1) Privacy & Ghost Mode ─────────────────────────────────────────
         "opt.ghost_story" => ("Modo fantasma em Stories", "Ghost mode for Stories"),
         "opt.ghost_live" => ("Modo fantasma em Lives", "Ghost mode for Lives"),
-        "opt.ghost_direct" => ("Ocultar visualização no Direct", "Hide read receipts in Direct"),
+        "opt.ghost_direct" => (
+            "Ocultar visualização no Direct",
+            "Hide read receipts in Direct",
+        ),
         "opt.anti_typing" => ("Ocultar status 'digitando'", "Hide typing indicator"),
         "opt.hide_online_status" => ("Ocultar status online", "Hide online status"),
         "opt.hide_last_activity" => ("Ocultar última atividade", "Hide last activity"),
@@ -153,8 +156,13 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
         "opt.download_carousels" => ("Baixar carrosséis completos", "Download full carousels"),
         "opt.download_direct_media" => ("Baixar mídias do Direct", "Download Direct media"),
         "opt.download_audio_messages" => ("Baixar mensagens de áudio", "Download audio messages"),
-        "opt.download_stories_with_music" => ("Baixar Stories com música", "Download Stories with music"),
-        "opt.anti_view_once_download" => ("Salvar mídias de visualização única", "Save view-once media"),
+        "opt.download_stories_with_music" => {
+            ("Baixar Stories com música", "Download Stories with music")
+        }
+        "opt.anti_view_once_download" => (
+            "Salvar mídias de visualização única",
+            "Save view-once media",
+        ),
         "opt.view_once_mobile_fallback" => (
             "Fallback via API móvel para View Once (sob demanda)",
             "Mobile API fallback for View Once (on demand)",
@@ -164,7 +172,9 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
             "Runs only on manual click when passive web capture cannot retrieve the media, with cooldown and anti-checkpoint protection.",
         ),
         "opt.triple_tap_download" => ("Toque triplo para baixar", "Triple-tap to download"),
-        "opt.download_max_resolution" => ("Baixar em resolução máxima", "Download at max resolution"),
+        "opt.download_max_resolution" => {
+            ("Baixar em resolução máxima", "Download at max resolution")
+        }
         "opt.download_dir" => ("Pasta de downloads", "Download folder"),
 
         // ── 3) Profiles & Followers ─────────────────────────────────────────
@@ -172,7 +182,10 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
         "opt.follows_you" => ("Indicador 'Segue você'", "'Follows you' indicator"),
         "opt.non_reciprocal" => ("Quem não te segue de volta", "Non-reciprocal followers"),
         "opt.zoom_profile_pics" => ("Ampliar fotos de perfil", "Zoom profile pictures"),
-        "opt.max_res_profile_pics" => ("Foto de perfil em resolução máxima", "Max-resolution profile pictures"),
+        "opt.max_res_profile_pics" => (
+            "Foto de perfil em resolução máxima",
+            "Max-resolution profile pictures",
+        ),
         "opt.copy_bio" => ("Copiar biografia", "Copy bio"),
         "opt.copy_username" => ("Copiar nome de usuário", "Copy username"),
 
@@ -184,10 +197,21 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
         "opt.hide_sponsored_posts" => ("Ocultar posts patrocinados", "Hide sponsored posts"),
 
         // ── 5) Media Quality ────────────────────────────────────────────────
-        "opt.hq_photo_upload" => ("Upload de fotos em alta qualidade", "High-quality photo upload"),
-        "opt.hq_story_upload" => ("Upload de Stories em alta qualidade", "High-quality Story upload"),
-        "opt.hq_reels_upload" => ("Upload de Reels em alta qualidade", "High-quality Reels upload"),
-        "opt.enhanced_camera_quality" => ("Qualidade aprimorada da câmera", "Enhanced camera quality"),
+        "opt.hq_photo_upload" => (
+            "Upload de fotos em alta qualidade",
+            "High-quality photo upload",
+        ),
+        "opt.hq_story_upload" => (
+            "Upload de Stories em alta qualidade",
+            "High-quality Story upload",
+        ),
+        "opt.hq_reels_upload" => (
+            "Upload de Reels em alta qualidade",
+            "High-quality Reels upload",
+        ),
+        "opt.enhanced_camera_quality" => {
+            ("Qualidade aprimorada da câmera", "Enhanced camera quality")
+        }
         "opt.disable_auto_crop" => ("Desativar corte automático", "Disable auto-crop"),
         "opt.fullscreen_stories" => ("Stories em tela cheia", "Fullscreen Stories"),
         "opt.extend_story_duration" => ("Estender duração dos Stories", "Extend Story duration"),
@@ -198,19 +222,31 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
         "opt.custom_icon_pack" => ("Pacote de ícones", "Icon pack"),
         "opt.direct_wallpaper" => ("Papel de parede do Direct", "Direct wallpaper"),
         "opt.customize_top_bar" => ("Personalizar barra superior", "Customize top bar"),
-        "opt.customize_nav_bar" => ("Personalizar barra de navegação", "Customize navigation bar"),
+        "opt.customize_nav_bar" => (
+            "Personalizar barra de navegação",
+            "Customize navigation bar",
+        ),
         "opt.hide_theme_button" => ("Ocultar botão de tema", "Hide theme button"),
-        "opt.disable_double_tap_like" => ("Desativar curtida com toque duplo", "Disable double-tap to like"),
+        "opt.disable_double_tap_like" => (
+            "Desativar curtida com toque duplo",
+            "Disable double-tap to like",
+        ),
         "opt.disable_camera_swipe" => ("Desativar gesto para câmera", "Disable camera swipe"),
         "opt.disable_direct_swipe" => ("Desativar gesto para Direct", "Disable Direct swipe"),
-        "opt.long_press_zoom" => ("Pressionar longo para ampliar imagens", "Long-press to zoom images"),
+        "opt.long_press_zoom" => (
+            "Pressionar longo para ampliar imagens",
+            "Long-press to zoom images",
+        ),
 
         // ── 7) Media Playback ───────────────────────────────────────────────
         "opt.video_progress_bar" => ("Barra de progresso em vídeos", "Video progress bar"),
         "opt.video_manual_seek" => ("Avanço manual em vídeos", "Manual video seek"),
         "opt.reels_start_with_audio" => ("Reels iniciam com áudio", "Start Reels with audio"),
         "opt.stories_autoplay" => ("Reprodução automática nos Stories", "Stories autoplay"),
-        "opt.disable_stories_auto_advance" => ("Desativar avanço automático dos Stories", "Disable Stories auto-advance"),
+        "opt.disable_stories_auto_advance" => (
+            "Desativar avanço automático dos Stories",
+            "Disable Stories auto-advance",
+        ),
         "opt.media_preview" => ("Pré-visualização de mídias", "Media preview"),
 
         // ── 8) Text & Communication ─────────────────────────────────────────
@@ -220,17 +256,34 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
         "opt.translate_comments" => ("Traduzir comentários", "Translate comments"),
         "opt.translate_posts" => ("Traduzir publicações", "Translate posts"),
         "opt.translate_direct" => ("Traduzir mensagens do Direct", "Translate Direct messages"),
-        "opt.translate_target_lang" => ("Idioma de destino da tradução", "Target translation language"),
-        "opt.clickable_comment_links" => ("Links clicáveis nos comentários", "Clickable comment links"),
-        "opt.open_links_external" => ("Abrir links no navegador externo", "Open links in external browser"),
+        "opt.translate_target_lang" => (
+            "Idioma de destino da tradução",
+            "Target translation language",
+        ),
+        "opt.clickable_comment_links" => {
+            ("Links clicáveis nos comentários", "Clickable comment links")
+        }
+        "opt.open_links_external" => (
+            "Abrir links no navegador externo",
+            "Open links in external browser",
+        ),
         "opt.forward_messages" => ("Encaminhar mensagens", "Forward messages"),
         "opt.multi_account" => ("Múltiplas contas simultâneas", "Multi-account support"),
 
         // ── Lock Screen & Biometrics ────────────────────────────────────────
         "lock.title" => ("InstaFast Plus bloqueado", "InstaFast Plus is locked"),
-        "lock.prompt_pin" => ("Digite seu PIN para desbloquear", "Enter your PIN to unlock"),
-        "lock.prompt_password" => ("Digite sua senha para desbloquear", "Enter your password to unlock"),
-        "lock.prompt_pattern" => ("Desenhe seu padrão para desbloquear", "Draw your pattern to unlock"),
+        "lock.prompt_pin" => (
+            "Digite seu PIN para desbloquear",
+            "Enter your PIN to unlock",
+        ),
+        "lock.prompt_password" => (
+            "Digite sua senha para desbloquear",
+            "Enter your password to unlock",
+        ),
+        "lock.prompt_pattern" => (
+            "Desenhe seu padrão para desbloquear",
+            "Draw your pattern to unlock",
+        ),
         "lock.unlock" => ("Desbloquear", "Unlock"),
         "lock.use_biometric" => ("Usar biometria", "Use biometrics"),
         "lock.biometric_unavailable" => (
@@ -238,7 +291,10 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
             "Biometrics unavailable on this system; use your PIN or password",
         ),
         "lock.wrong_secret" => ("Credencial incorreta", "Incorrect credential"),
-        "lock.locked_out" => ("Muitas tentativas. Aguarde para tentar novamente.", "Too many attempts. Please wait before retrying."),
+        "lock.locked_out" => (
+            "Muitas tentativas. Aguarde para tentar novamente.",
+            "Too many attempts. Please wait before retrying.",
+        ),
 
         // ── Accounts & Backup ───────────────────────────────────────────────
         "accounts.title" => ("Gerenciar contas", "Manage accounts"),
@@ -266,7 +322,10 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
         "js.translating" => ("Traduzindo...", "Translating..."),
         "js.translation_error" => ("Falha ao traduzir", "Translation failed"),
         "js.mark_as_read" => ("Marcar como lido", "Mark as read"),
-        "js.deleted_badge" => ("Mensagem apagada (preservada)", "Deleted message (preserved)"),
+        "js.deleted_badge" => (
+            "Mensagem apagada (preservada)",
+            "Deleted message (preserved)",
+        ),
         "js.follows_you" => ("Segue você", "Follows you"),
         "js.does_not_follow_back" => ("Não te segue", "Doesn't follow back"),
         "js.forward" => ("Encaminhar", "Forward"),
@@ -289,7 +348,10 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
         "vo.btn_open_external" => ("Abrir externo", "Open external"),
         "vo.btn_open_system_player" => ("Abrir no player do sistema", "Open in system player"),
         "vo.btn_close" => ("Fechar", "Close"),
-        "vo.loading" => ("Carregando mídia temporária...", "Loading disappearing media..."),
+        "vo.loading" => (
+            "Carregando mídia temporária...",
+            "Loading disappearing media...",
+        ),
         "vo.loading_mobile" => (
             "Consultando API móvel (sob demanda)...",
             "Querying mobile API (on demand)...",
@@ -320,7 +382,10 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
         ),
 
         // ── Followers & Auto-Unfollow Drawer ────────────────────────────────
-        "uf.drawer_title" => ("Seguidores & Unfollow Tracker", "Followers & Unfollow Tracker"),
+        "uf.drawer_title" => (
+            "Seguidores & Unfollow Tracker",
+            "Followers & Unfollow Tracker",
+        ),
         "uf.sync_btn" => ("Sincronizar com Instagram", "Sync with Instagram"),
         "uf.sync_tooltip" => (
             "Sincronizar seguidores com o Instagram",
@@ -473,6 +538,74 @@ fn entry(key: &str) -> Option<(&'static str, &'static str)> {
             "You follow · Doesn't follow you back",
         ),
 
+        // ── CLI (console command line) ──────────────────────────────────────
+        "cli.about" => (
+            "Cliente desktop nativo em Rust para Instagram com recursos GB Instagram / InstaPro",
+            "Native Rust desktop client for Instagram with GB Instagram / InstaPro features",
+        ),
+        "cli.demo" => (
+            "Inicia o sandbox offline interativo do Instagram em diretório temporário",
+            "Starts the interactive offline Instagram sandbox in a temporary directory",
+        ),
+        "cli.account" => (
+            "Ativa um perfil de conta isolado específico ao iniciar",
+            "Activates a specific isolated account profile on launch",
+        ),
+        "cli.reset_lock" => (
+            "Remove/desativa o bloqueio do aplicativo (App Lock) e senhas de conversas",
+            "Removes/disables the App Lock and chat passwords",
+        ),
+        "cli.safe_mode" => (
+            "Desativa injeção de CSS/JS/Content Filters customizados",
+            "Disables custom CSS/JS/Content Filter injection",
+        ),
+        "cli.disable_dmabuf" => (
+            "Define WEBKIT_DISABLE_DMABUF_RENDERER=1 antes de iniciar GTK/WebKit",
+            "Sets WEBKIT_DISABLE_DMABUF_RENDERER=1 before starting GTK/WebKit",
+        ),
+        "cli.quit" => (
+            "Solicita o encerramento de uma instância já em execução",
+            "Asks a running instance to quit",
+        ),
+        "cli.url" => (
+            "URL opcional do Instagram para abrir",
+            "Optional Instagram URL to open",
+        ),
+        "cli.value_account_id" => ("ID", "ID"),
+        "cli.value_url" => ("URL", "URL"),
+        "cli.quit_sent" => (
+            "comando --quit enviado para a instância em execução",
+            "--quit command sent to the running instance",
+        ),
+        "cli.quit_no_instance" => (
+            "nenhuma instância ativa respondeu a --quit: {e}",
+            "no active instance answered --quit: {e}",
+        ),
+        "cli.delegated" => (
+            "ativação delegada para a instância já aberta do InstaFast Plus",
+            "activation delegated to the already-open InstaFast Plus instance",
+        ),
+        "cli.instance_failed" => (
+            "não foi possível garantir instância única: {e}",
+            "could not acquire single instance lock: {e}",
+        ),
+        "cli.reset_lock_done" => (
+            "App Lock e senhas de conversas redefinidos via --reset-lock",
+            "App Lock and chat passwords reset via --reset-lock",
+        ),
+        "cli.account_not_found" => (
+            "--account {id} não encontrada: {e}",
+            "--account {id} not found: {e}",
+        ),
+        "cli.dmabuf_enabled" => (
+            "WEBKIT_DISABLE_DMABUF_RENDERER=1 ativado",
+            "WEBKIT_DISABLE_DMABUF_RENDERER=1 enabled",
+        ),
+        "cli.guards_applied" => (
+            "Guards de vídeo/gráficos aplicados: {v}",
+            "Video/graphics guards applied: {v}",
+        ),
+
         _ => return None,
     })
 }
@@ -555,6 +688,36 @@ mod tests {
         ];
 
         for key in KEYS {
+            let pt = t_opt(Language::PtBr, key).unwrap_or_else(|| panic!("missing pt-BR: {key}"));
+            let en = t_opt(Language::En, key).unwrap_or_else(|| panic!("missing en: {key}"));
+            assert!(!pt.trim().is_empty(), "empty pt-BR for {key}");
+            assert!(!en.trim().is_empty(), "empty en for {key}");
+        }
+    }
+
+    /// The CLI strings (console command line) must follow the language switcher.
+    #[test]
+    fn cli_keys_exist_in_pt_br_and_en() {
+        for key in [
+            "cli.about",
+            "cli.demo",
+            "cli.account",
+            "cli.reset_lock",
+            "cli.safe_mode",
+            "cli.disable_dmabuf",
+            "cli.quit",
+            "cli.url",
+            "cli.value_account_id",
+            "cli.value_url",
+            "cli.quit_sent",
+            "cli.quit_no_instance",
+            "cli.delegated",
+            "cli.instance_failed",
+            "cli.reset_lock_done",
+            "cli.account_not_found",
+            "cli.dmabuf_enabled",
+            "cli.guards_applied",
+        ] {
             let pt = t_opt(Language::PtBr, key).unwrap_or_else(|| panic!("missing pt-BR: {key}"));
             let en = t_opt(Language::En, key).unwrap_or_else(|| panic!("missing en: {key}"));
             assert!(!pt.trim().is_empty(), "empty pt-BR for {key}");
