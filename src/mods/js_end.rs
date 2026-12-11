@@ -232,7 +232,7 @@ pub fn build_js_end(config: &AppConfig, session_nonce: &str) -> String {
       username: opts.username || null,
       max_resolution: !!cfg().download_max_resolution
     }});
-    showToast("Download iniciado (" + opts.mediaType + ")");
+    showToast("Download started (" + opts.mediaType + (opts.source ? " \u00b7 " + opts.source : "") + ")");
   }}
 
   // ── Lightbox for Photos, Videos, Profile Pic Zoom & Disappearing Media ──
@@ -837,11 +837,56 @@ pub fn build_js_end(config: &AppConfig, session_nonce: &str) -> String {
     }}
   }}
 
+  // Story pks exceed 2^53, so JSON-number pks lose precision in JSON.parse and
+  // string equality against the URL pk can silently fail. Leading digits stay
+  // intact after rounding, so fall back to a 14-digit prefix comparison.
+  function storyPkMatches(pk, rawId, storyPk) {{
+    if (!storyPk) return false;
+    const p = String(pk === undefined || pk === null ? "" : pk);
+    const idPk = String(rawId === undefined || rawId === null ? "" : rawId).split("_")[0];
+    if (p === storyPk || idPk === storyPk) return true;
+    return p.length >= 14 && storyPk.length >= 14 && p.slice(0, 14) === storyPk.slice(0, 14);
+  }}
+
+  // The story viewer opens a user's reel on the oldest item newer than the
+  // reel's last seen timestamp (its oldest item when everything was already
+  // seen). Resolves that story from registry entries alone, which keeps pk-less
+  // viewer URLs (the reel's opening segment) downloadable.
+  function resolveRegistryStoryOpen(reg, username) {{
+    if (!reg || !username) return null;
+    const lower = username.toLowerCase();
+    const seenKey = lower + ":reel_seen";
+    const seenAt = reg.has(seenKey) ? (Number(reg.get(seenKey)) || 0) : 0;
+    let oldestUnseen = null;
+    let oldestUnseenTaken = 0;
+    let oldestAny = null;
+    let oldestAnyTaken = 0;
+    for (const value of reg.values()) {{
+      if (!value || typeof value !== "object") continue;
+      if (value.mediaType !== "story" && value.mediaType !== "story_music") continue;
+      if (!value.username || value.username.toLowerCase() !== lower) continue;
+      if (!(value.videoUrl || value.imageUrl)) continue;
+      const taken = Number(value.takenAt) || 0;
+      if (taken <= 0) continue;
+      if (!oldestAny || taken < oldestAnyTaken) {{
+        oldestAny = value;
+        oldestAnyTaken = taken;
+      }}
+      if (taken > seenAt && (!oldestUnseen || taken < oldestUnseenTaken)) {{
+        oldestUnseen = value;
+        oldestUnseenTaken = taken;
+      }}
+    }}
+    return oldestUnseen || oldestAny;
+  }}
+
   async function resolveActiveStoryMedia(wantMusic) {{
     const pathParts = location.pathname.split("/").filter(Boolean);
-    const username = pathParts[0] === "stories" && pathParts[1] && pathParts[1] !== "highlights"
-      ? pathParts[1]
-      : null;
+    const isUserStory = pathParts[0] === "stories" && pathParts[1] && pathParts[1] !== "highlights";
+    const username = isUserStory ? pathParts[1] : null;
+    // Story viewer URLs carry the current media id (/stories/user/<pk>/), which
+    // lets us resolve the exact story on screen instead of the newest one.
+    const storyPk = isUserStory && pathParts[2] && /^\d{{5,}}$/.test(pathParts[2]) ? pathParts[2] : null;
 
     const videos = Array.from(document.querySelectorAll("video")).filter(function (v) {{
       const r = v.getBoundingClientRect();
@@ -854,22 +899,60 @@ pub fn build_js_end(config: &AppConfig, session_nonce: &str) -> String {
       if (img) {{
         const url = resolveBestMediaUrl(img);
         if (url && url.indexOf("blob:") !== 0) {{
-          return {{ url: url, mediaType: "story", audioUrl: null, username: username }};
+          return {{ url: url, mediaType: "story", audioUrl: null, username: username, source: "dom_image" }};
         }}
       }}
     }}
 
     const reg = window.__instafastMediaRegistry;
-    if (username && reg && reg.has(username.toLowerCase() + ":story")) {{
-      const entry = reg.get(username.toLowerCase() + ":story");
-      const url = entry.videoUrl || entry.imageUrl;
-      if (url) {{
-        return {{
-          url: url,
-          mediaType: wantMusic && entry.audioUrl ? "story_music" : "story",
-          audioUrl: wantMusic ? entry.audioUrl : null,
-          username: username
-        }};
+    if (storyPk && reg) {{
+      let exact = null;
+      if (reg.has(storyPk)) exact = reg.get(storyPk);
+      else if (reg.has("story:" + storyPk)) exact = reg.get("story:" + storyPk);
+      if (!exact) {{
+        // Registry keys may hold JSON-number pks rounded above 2^53; compare
+        // leading digits within the same user's story entries as a fallback.
+        for (const value of reg.values()) {{
+          if (
+            value && (value.mediaType === "story" || value.mediaType === "story_music") &&
+            value.username && username &&
+            value.username.toLowerCase() === username.toLowerCase() &&
+            storyPkMatches(value.pk, value.idPk, storyPk)
+          ) {{
+            exact = value;
+            break;
+          }}
+        }}
+      }}
+      if (exact) {{
+        const url = exact.videoUrl || exact.imageUrl;
+        if (url) {{
+          return {{
+            url: url,
+            mediaType: wantMusic && exact.audioUrl ? "story_music" : "story",
+            audioUrl: wantMusic ? exact.audioUrl : null,
+            username: exact.username || username,
+            source: "registry_pk"
+          }};
+        }}
+      }}
+    }}
+
+    // Pk-less viewer URLs show the reel's opening segment: resolve it from
+    // registry entries (oldest unseen, or oldest when everything was seen).
+    if (username && !storyPk) {{
+      const opening = resolveRegistryStoryOpen(reg, username);
+      if (opening) {{
+        const url = opening.videoUrl || opening.imageUrl;
+        if (url) {{
+          return {{
+            url: url,
+            mediaType: wantMusic && opening.audioUrl ? "story_music" : "story",
+            audioUrl: wantMusic ? opening.audioUrl : null,
+            username: opening.username || username,
+            source: "registry_open"
+          }};
+        }}
       }}
     }}
 
@@ -892,7 +975,31 @@ pub fn build_js_end(config: &AppConfig, session_nonce: &str) -> String {
               const reel = (reelData && reelData.reels && reelData.reels[uid]) ||
                 (reelData && reelData.reels_media && reelData.reels_media[0]);
               const items = reel && Array.isArray(reel.items) ? reel.items : [];
-              const item = items[0];
+              let item = null;
+              for (let i = 0; i < items.length && !item; i++) {{
+                const candidate = items[i];
+                if (candidate && storyPkMatches(candidate.pk, candidate.id, storyPk)) item = candidate;
+              }}
+              if (!item) {{
+                // No pk match: pick the story the viewer opens on, i.e. the
+                // oldest item newer than the reel's last seen timestamp. Using
+                // taken_at keeps this independent of the items array order.
+                const seenAt = Number(reel && reel.seen) || 0;
+                for (let i = 0; i < items.length; i++) {{
+                  const candidate = items[i];
+                  const taken = Number(candidate && candidate.taken_at) || 0;
+                  if (taken > seenAt && (!item || taken < (Number(item.taken_at) || 0))) item = candidate;
+                }}
+                if (!item) {{
+                  // Everything already seen: the viewer reopens the reel at its
+                  // oldest item, so fall back to that instead of failing.
+                  for (let i = 0; i < items.length; i++) {{
+                    const candidate = items[i];
+                    const taken = Number(candidate && candidate.taken_at) || 0;
+                    if (taken > 0 && (!item || taken < (Number(item.taken_at) || 0))) item = candidate;
+                  }}
+                }}
+              }}
               if (item) {{
                 const vUrl = item.video_versions && item.video_versions[0] && item.video_versions[0].url;
                 const iUrl = item.image_versions2 && item.image_versions2.candidates && item.image_versions2.candidates[0] && item.image_versions2.candidates[0].url;
@@ -903,7 +1010,8 @@ pub fn build_js_end(config: &AppConfig, session_nonce: &str) -> String {
                     url: vUrl || iUrl,
                     mediaType: wantMusic && aUrl ? "story_music" : "story",
                     audioUrl: wantMusic ? aUrl : null,
-                    username: username
+                    username: username,
+                    source: "api"
                   }};
                 }}
               }}
@@ -913,11 +1021,28 @@ pub fn build_js_end(config: &AppConfig, session_nonce: &str) -> String {
       }} catch (_) {{}}
     }}
 
+    // Last resort for pk-less URLs: the username-keyed registry entry is
+    // overwritten by every story item seen in tray/reels_media responses, so it
+    // holds the user's LAST story — better than failing, but never preferred.
+    if (username && !storyPk && reg && reg.has(username.toLowerCase() + ":story")) {{
+      const entry = reg.get(username.toLowerCase() + ":story");
+      const url = entry.videoUrl || entry.imageUrl;
+      if (url) {{
+        return {{
+          url: url,
+          mediaType: wantMusic && entry.audioUrl ? "story_music" : "story",
+          audioUrl: wantMusic ? entry.audioUrl : null,
+          username: username,
+          source: "registry_user"
+        }};
+      }}
+    }}
+
     const fallbackImg = pickLargestVisibleImage(document);
     if (fallbackImg) {{
       const u = resolveBestMediaUrl(fallbackImg);
       if (u && u.indexOf("blob:") !== 0) {{
-        return {{ url: u, mediaType: "story", audioUrl: null, username: username }};
+        return {{ url: u, mediaType: "story", audioUrl: null, username: username, source: "dom_fallback" }};
       }}
     }}
     return null;
@@ -1301,7 +1426,7 @@ pub fn build_js_end(config: &AppConfig, session_nonce: &str) -> String {
             showToast("Resolvendo Story...");
             const res = await resolveActiveStoryMedia(false);
             if (res && res.url) {{
-              triggerDownload({{ url: res.url, mediaType: res.mediaType, audioUrl: res.audioUrl, username: res.username }});
+              triggerDownload({{ url: res.url, mediaType: res.mediaType, audioUrl: res.audioUrl, username: res.username, source: res.source }});
             }} else {{
               showToast(tr("Could not find this Story's media", "Não foi possível localizar a mídia deste Story"));
             }}
@@ -1320,7 +1445,7 @@ pub fn build_js_end(config: &AppConfig, session_nonce: &str) -> String {
             showToast(tr("Resolving Story + Music...", "Resolvendo Story + Música..."));
             const res = await resolveActiveStoryMedia(true);
             if (res && res.url) {{
-              triggerDownload({{ url: res.url, mediaType: res.mediaType, audioUrl: res.audioUrl, username: res.username }});
+              triggerDownload({{ url: res.url, mediaType: res.mediaType, audioUrl: res.audioUrl, username: res.username, source: res.source }});
             }} else {{
               showToast(tr("Could not find this Story's audio", "Não foi possível localizar o áudio deste Story"));
             }}

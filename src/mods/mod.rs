@@ -138,6 +138,8 @@ mod tests {
         assert!(compiled.js_start.contains("pause_auto_unfollow"));
         assert!(compiled.js_start.contains("resume_auto_unfollow"));
         assert!(compiled.js_end.contains("download_media"));
+        assert!(compiled.js_end.contains("storyPk"));
+        assert!(compiled.js_start.contains("\"story:\""));
         assert!(compiled.js_end.contains("translate_request"));
         assert!(compiled.js_end.contains("followers_sync"));
         assert!(compiled.js_end.contains("/api/v1/friendships/destroy/"));
