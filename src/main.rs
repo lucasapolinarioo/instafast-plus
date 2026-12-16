@@ -145,9 +145,6 @@ fn launch() -> anyhow::Result<()> {
     }
 
     #[cfg(target_os = "linux")]
-    apply_nvidia_wayland_guards(cli_lang);
-
-    #[cfg(target_os = "linux")]
     if cli.disable_dmabuf && std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         // SAFETY: called a single time in `main` before creating Tokio threads or initializing GTK.
         unsafe {
@@ -155,6 +152,9 @@ fn launch() -> anyhow::Result<()> {
         }
         log::info!("{}", t(cli_lang, "cli.dmabuf_enabled"));
     }
+
+    #[cfg(target_os = "linux")]
+    apply_linux_graphics_guards(cli_lang);
 
     // Isolated temporary directory for `--demo`, or the platform directories.
     let _demo_tempdir = if cli.demo {
@@ -293,13 +293,17 @@ fn run(options: LaunchOptions) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Applies NVIDIA + Wayland graphics guards before Tokio/GTK/WebKit initialization:
-/// - `GSK_RENDERER=gl` avoids GTK4 Vulkan + DMABUF explicit-sync stalls on NVIDIA Wayland.
-/// - `WEBKIT_GST_DMABUF_SINK_DISABLED=1` and `WEBKIT_GST_DISABLE_GL_SINK=1` prevent solid-green
+/// Applies Linux graphics guards before Tokio/GTK/WebKit initialization:
+/// - NVIDIA + Wayland: `GSK_RENDERER=gl` avoids GTK4 Vulkan + DMABUF explicit-sync stalls.
+///   `WEBKIT_GST_DMABUF_SINK_DISABLED=1` and `WEBKIT_GST_DISABLE_GL_SINK=1` prevent solid-green
 ///   YUV video frames in Stories/Reels while keeping GPU-accelerated WebKit scrolling active.
-/// - `WEBKIT_SKIA_GPU_PAINTING_THREADS=4` enables multi-threaded GPU Skia painting.
+///   `WEBKIT_SKIA_GPU_PAINTING_THREADS=4` enables multi-threaded GPU Skia painting.
+/// - Intel + X11: `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` keeps WebKitGTK's GPU rendering and
+///   accelerated compositing while forcing the shared-memory buffer transport, avoiding a
+///   WebKitWebProcess freeze on full navigation seen with WebKitGTK 2.54.0. Existing WebKit
+///   renderer environment variables are left untouched.
 #[cfg(target_os = "linux")]
-fn apply_nvidia_wayland_guards(lang: Language) {
+fn apply_linux_graphics_guards(lang: Language) {
     let mut applied = Vec::new();
     // Prioritize FFmpeg multi-threaded H.264/VP9/H.265 over Baseline-only OpenH264, while keeping
     // `av1dec` available at MARGINAL rank so AV1-only Instagram videos still play instead of erroring.
@@ -348,10 +352,76 @@ fn apply_nvidia_wayland_guards(lang: Language) {
         }
     }
 
+    let is_x11 = std::env::var_os("WAYLAND_DISPLAY").is_none()
+        && std::env::var_os("DISPLAY").is_some();
+    let has_disable_dmabuf_env =
+        std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some();
+    let has_force_shm_env = std::env::var_os("WEBKIT_DMABUF_RENDERER_FORCE_SHM").is_some();
+    if should_force_shm_transport(
+        is_x11,
+        has_intel_gpu(),
+        has_disable_dmabuf_env,
+        has_force_shm_env,
+    ) {
+        // SAFETY: called once at process startup before any threads or GTK/WebKit init.
+        unsafe {
+            std::env::set_var("WEBKIT_DMABUF_RENDERER_FORCE_SHM", "1");
+        }
+        applied.push("WEBKIT_DMABUF_RENDERER_FORCE_SHM=1".to_owned());
+    }
+
     if !applied.is_empty() {
         log::info!(
             "{}",
             t(lang, "cli.guards_applied").replace("{v}", &applied.join(", "))
         );
+    }
+}
+
+#[cfg(target_os = "linux")]
+fn should_force_shm_transport(
+    is_x11: bool,
+    is_intel_gpu: bool,
+    has_disable_dmabuf_env: bool,
+    has_force_shm_env: bool,
+) -> bool {
+    is_x11 && is_intel_gpu && !has_disable_dmabuf_env && !has_force_shm_env
+}
+
+#[cfg(target_os = "linux")]
+fn has_intel_gpu() -> bool {
+    let Ok(entries) = std::fs::read_dir("/sys/class/drm") else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let name = entry.file_name();
+        if !name.to_string_lossy().starts_with("card") {
+            return false;
+        }
+        std::fs::read_to_string(entry.path().join("device/vendor"))
+            .map(|vendor| vendor.trim().eq_ignore_ascii_case("0x8086"))
+            .unwrap_or(false)
+    })
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod linux_graphics_guard_tests {
+    use super::should_force_shm_transport;
+
+    #[test]
+    fn forces_shm_for_x11_intel_without_user_overrides() {
+        assert!(should_force_shm_transport(true, true, false, false));
+    }
+
+    #[test]
+    fn leaves_wayland_and_non_intel_hosts_untouched() {
+        assert!(!should_force_shm_transport(false, true, false, false));
+        assert!(!should_force_shm_transport(true, false, false, false));
+    }
+
+    #[test]
+    fn respects_existing_webkit_renderer_env() {
+        assert!(!should_force_shm_transport(true, true, true, false));
+        assert!(!should_force_shm_transport(true, true, false, true));
     }
 }

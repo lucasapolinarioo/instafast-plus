@@ -10,5 +10,6 @@ A new `View anonymously` button next to the block checker lets you open a profil
 Thanks to @fajarsulaksono for localizing the remaining Portuguese-only surfaces across the CLI (`--help` and startup logs), WebView unfollow/sync engine messages, and Windows/macOS desktop shell toasts, dialogs, and validation errors. PR #6 also fixed a Windows/macOS compile error in the tracked-target removal handler.
 
 ### Bug fixes and desktop improvements
+- Added a Linux X11 Intel GPU guard that sets `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` before WebKitGTK starts. It keeps GPU rendering and accelerated compositing enabled while forcing the shared-memory buffer transport, avoiding WebKitWebProcess freezes during full navigation on WebKitGTK 2.54.0. Existing WebKit renderer environment variables are respected.
 - Fixed unclickable link stickers in Stories on Linux, Windows, and macOS by handling `NewWindowAction`, `connect_create`, and `with_new_window_req_handler` for external URLs and internal Instagram links (#7).
 - Hid the Windows console window on release builds (`windows_subsystem = "windows"`) and added the application window icon on Windows and macOS (#2).

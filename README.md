@@ -130,6 +130,7 @@ On Linux, run `target/release/instafast-plus` after installing the system depend
 - `--account <ID>` launches with a specific isolated account profile.
 - `--safe-mode` disables Linux WebView mods. Windows and macOS already run without those mods.
 - `--disable-dmabuf` on Linux sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` before GTK/WebKit initialization.
+- On Linux X11 with an Intel GPU, the app sets `WEBKIT_DMABUF_RENDERER_FORCE_SHM=1` before GTK/WebKit initialization to keep GPU rendering and accelerated compositing active while using the shared-memory buffer transport. Existing `WEBKIT_DMABUF_RENDERER_FORCE_SHM` or `WEBKIT_DISABLE_DMABUF_RENDERER` values are respected, so setting either one yourself overrides the automatic guard.
 - `--reset-lock` clears the App Lock and per-chat lock verifiers.
 - `--quit` asks a running instance to exit cleanly.
 
